@@ -12,6 +12,11 @@ import rion_wechat_reader as reader
 
 @unittest.skipUnless(platform.system() == "Windows", "native Windows only")
 class NativeWindowsTests(unittest.TestCase):
+    def test_self_test_closes_database_handles(self):
+        result = reader.self_test(require_sqlcipher=True)
+        self.assertTrue(result["passed"])
+        self.assertTrue(result["sqlcipher"]["roundtrip"])
+
     def test_private_json_acl_and_unicode_path(self):
         with reader.private_temporary_directory(prefix="reader-native-") as directory:
             path = Path(directory) / "中文 ' 文件.json"

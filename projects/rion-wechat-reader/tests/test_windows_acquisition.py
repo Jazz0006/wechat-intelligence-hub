@@ -274,6 +274,13 @@ class AcquisitionTests(unittest.TestCase):
 
 @unittest.skipUnless(platform.system() == "Windows", "real Win32 API fixture, no WeChat")
 class NativeProcessTests(unittest.TestCase):
+    def test_metadata_handle_enumerates_modules_without_enabling_scan(self):
+        with win.WindowsProcess(os.getpid()) as process:
+            with self.assertRaisesRegex(win.WindowsAccessError, "unique_wechat_dll_required"):
+                process.identity()  # module enumeration works; Python is not WeChat
+            with self.assertRaisesRegex(win.WindowsAccessError, "process_read_confirmation_required"):
+                next(process.blocks(time.monotonic() + 1, 1024, counts()))
+
     def test_owned_memory_with_64_bit_api_and_token_check(self):
         value = ctypes.create_string_buffer(b"fictional-fixture-only")
         with win.WindowsProcess(os.getpid(), read_memory=True) as process:

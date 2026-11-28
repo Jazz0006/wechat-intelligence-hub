@@ -37,7 +37,12 @@ try {
             $owner, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
         [void]$acl.AddAccessRule($rule)
     }
-    Set-Acl -LiteralPath $Prefix -AclObject $acl
+    $installDirectory = Get-Item -LiteralPath $Prefix
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        [IO.FileSystemAclExtensions]::SetAccessControl($installDirectory, $acl)
+    } else {
+        $installDirectory.SetAccessControl($acl)
+    }
     $runtime = Join-Path $Prefix 'share\rion-wechat-cli'
     [void][IO.Directory]::CreateDirectory($runtime)
     [void][IO.Directory]::CreateDirectory((Join-Path $Prefix 'bin'))

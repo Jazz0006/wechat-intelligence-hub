@@ -105,7 +105,9 @@ class WindowsProcess:
         self.psapi = C.WinDLL("psapi", use_last_error=True)
         self.version = C.WinDLL("version", use_last_error=True)
         self._bind()
-        self.handle = self.kernel.OpenProcess(0x0400 | (0x0010 if read_memory else 0), False, pid)
+        # PSAPI module enumeration also requires VM_READ. Planning only uses
+        # module metadata; blocks() still refuses scanning without opt-in.
+        self.handle = self.kernel.OpenProcess(0x0410, False, pid)
         if not self.handle:
             raise WindowsAccessError("process_read_access_denied")
         try:

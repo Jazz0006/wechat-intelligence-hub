@@ -223,7 +223,13 @@ if ($env:RION_READER_ACL_INITIALIZE -eq '1') {
             $identity, 'FullControl', $inherit, 'None', 'Allow')
         $new.AddAccessRule($rule)
     }
-    Set-Acl -LiteralPath $env:RION_READER_ACL_PATH -AclObject $new
+    # Persist only changed owner/access sections; Set-Acl can also request SACL
+    # access and require SeSecurityPrivilege on an ordinary user token.
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        [IO.FileSystemAclExtensions]::SetAccessControl($item, $new)
+    } else {
+        $item.SetAccessControl($new)
+    }
 }
 $acl = Get-Acl -LiteralPath $env:RION_READER_ACL_PATH
 $valid = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -eq $sid.Value
@@ -2323,7 +2329,9 @@ def self_test(require_sqlcipher: bool = False) -> dict[str, Any]:
         pass
     with tempfile.TemporaryDirectory(prefix="rion-wechat-cli-self-test-") as temp_dir:
         source = Path(temp_dir) / "self-test.db"
-        with sqlite3.connect(source) as conn:
+        # A sqlite connection context commits but does not close the handle.
+        # Close explicitly before Windows removes the temporary database.
+        with contextlib.closing(sqlite3.connect(source)) as conn, conn:
             conn.execute("CREATE TABLE probe(value TEXT)")
             conn.execute("INSERT INTO probe VALUES('ok')")
         checks["sqlite"] = True
